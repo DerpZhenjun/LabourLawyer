@@ -67,6 +67,10 @@
             <p v-else-if="t.file_origin==='official-blank-metadata-sanitized-layout'">依据官方空白原件制作的填写版，版式保留</p>
             <p v-else-if="t.reference_marking==='供当事人参考'">官方参考格式，原件标注“供当事人参考”。</p>
             <p v-else>{{ t.official_kind==='blank'?'官方空白表格':t.official_kind==='sample'?'官方示例样表（不是空白模板）':'附件类型待核实' }}</p>
+            <p v-if="pilotBuild && isPlainRecord(t.source_review)">
+              本轮回查 {{ typeof t.source_review.checked_at === 'string' ? date(t.source_review.checked_at) : '' }} ·
+              {{ t.source_review.status === 'verified' ? '已核对' : t.source_review.status === 'source_conflict' ? '官方来源存在差异，暂停生成' : '关键来源待确认，暂停生成' }}
+            </p>
             <details>
               <summary>来源与文件校验</summary>
               <p>适用地区编码：{{ t.region_code }}</p>
@@ -76,7 +80,7 @@
             </details>
           </div>
           <a v-if="t.download_status==='downloaded'" class="ll-button secondary" :href="originalTemplateLink(t.id)">{{ t.file_origin==='official-handwritten-blank-layout'?'下载手写空表':t.file_origin==='official-blank-converted-layout'?'下载空白转换版':t.file_origin==='official-blank-metadata-sanitized-layout'?'下载空白填写版':'下载原文件' }}</a>
-          <a v-else-if="t.download_status==='official_link_only'" class="ll-button secondary" :href="t.source_url" target="_blank" rel="noopener noreferrer">{{ t.official_attachment_entry==='material_tab'?'前往官网申报材料':'打开官方附件' }}</a>
+          <a v-else-if="t.download_status==='official_link_only'" class="ll-button secondary" :href="t.source_url" target="_blank" rel="noopener noreferrer">{{ pilotBuild && !t.can_generate ? '核对当地官方材料' : t.official_attachment_entry==='material_tab'?'前往官网申报材料':'打开官方附件' }}</a>
           <span v-else>下载待核验</span>
         </div>
         <div v-if="generatable" class="reference-fill"><h3>按{{ guide.district }}{{ blankGeneration?'官方空白表格':'参考样表' }}辅助填写</h3><p>{{ blankGeneration?'当前填写使用本地区官网提供、已核对的空白表格。':referenceMarking?'填写时保留原件的参考标记。':'官网将申请书附件列为示例样表。' }}页面上方可以直接填写；默认内容为本平台虚构示例，请替换为真实信息。签名位置留空，不自动提交申请。</p><div class="region-actions"><RouterLink v-if="hasGenerationKind(guide,'application')" :to="documentLink('application')" class="ll-button">填写申请书</RouterLink><RouterLink v-if="hasGenerationKind(guide,'evidence')" :to="documentLink('evidence')" class="ll-button secondary">填写证据清单</RouterLink></div></div>
@@ -96,7 +100,7 @@
 <script setup lang="ts">
 import {guideField,visitCountLabel,originalCopyLabel,materialCopiesLabel,materialDetails,hasGenerationKind,hasVerifiedOfficialBlankLink,readGuideDisplay,publicError} from '@/data/regionalGuidePresentation'
 import type {DirectoryArea} from '@/data/regionalGuidePresentation'
-import {plainGuideWarning} from '../../../packages/regional-contracts/src/index.ts'
+import {isPlainRecord,plainGuideWarning} from '../../../packages/regional-contracts/src/index.ts'
 import type {DocumentKind,Region} from '../../../packages/regional-contracts/src/index.ts'
 import {publicClient} from '@/api/public'
 import {computed,ref,onMounted,onBeforeUnmount} from 'vue'

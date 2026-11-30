@@ -11,8 +11,17 @@ SCOPE_MESSAGE = '仅提供本次试点已核对的 18 个地区。目录行本�
 
 
 def create_locality_app(proof, bindings, guides, areas, *, layout_hash=None):
-    app = create_test_app(proof, bindings, layout_hash=layout_hash)
+    unavailable = {
+        (guide['region_code'], template['id'])
+        for guide in guides for template in guide['templates']
+        if not template['can_generate']
+    }
+    app = create_test_app(proof, bindings, layout_hash=layout_hash, unavailable=unavailable)
     by_locality = {labels(guide): guide for guide in guides}
+    can_generate = {
+        key: any(template['can_generate'] for template in guide['templates'])
+        for key, guide in by_locality.items()
+    }
     prefix = '/api/regional-guides'
 
     @app.get(prefix + '/lookup')
@@ -39,7 +48,7 @@ def create_locality_app(proof, bindings, guides, areas, *, layout_hash=None):
                 continue
             matched = by_locality.get(labels(row))
             items.append({
-                **row, 'region_code': row['code'], 'can_generate': matched is not None,
+                **row, 'region_code': row['code'], 'can_generate': can_generate.get(labels(row), False),
                 'source_id': matched['source_id'] if matched else None,
                 'verification_status': matched['verification_status'] if matched else 'unverified',
             })
@@ -49,7 +58,8 @@ def create_locality_app(proof, bindings, guides, areas, *, layout_hash=None):
     def inventory():
         fields = ('province', 'city', 'district', 'region_code', 'source_id', 'verification_status')
         return {
-            'items': [{**{field: guide[field] for field in fields}, 'can_generate': True} for guide in guides],
+            'items': [{**{field: guide[field] for field in fields}, 'can_generate': can_generate[labels(guide)]}
+                      for guide in guides],
             'coverage': [], 'scope': SCOPE_MESSAGE,
         }
 

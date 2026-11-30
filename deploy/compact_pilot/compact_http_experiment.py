@@ -43,7 +43,7 @@ class Generation(FormScope):
     data: dict
 
 
-def create_test_app(proof, bindings, *, layout_hash=None):
+def create_test_app(proof, bindings, *, layout_hash=None, unavailable=frozenset()):
     registry = {}
     for binding in bindings:
         contract, _ = proof.read(binding)
@@ -68,6 +68,8 @@ def create_test_app(proof, bindings, *, layout_hash=None):
                 or scope.source_id != binding['source_id'] or scope.version != binding['version']
                 or (kind is not None and binding['kind'] != kind)):
             raise HTTPException(409, '地区、来源或文书范围不匹配。')
+        if (binding['region_code'], template_id) in unavailable:
+            raise HTTPException(409, '当地文书正在重新核对，请查看当地官方指南。')
         return binding
 
     def checked_read(binding):

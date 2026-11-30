@@ -1,6 +1,7 @@
 """Verify a private projection from an externally supplied file inventory digest."""
 
 from collections import Counter
+from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 import json
@@ -108,6 +109,21 @@ def labels(row):
     return tuple(row[field] for field in ('province', 'city', 'district'))
 
 
+def generation_available(template):
+    if 'source_review' not in template:
+        return True
+    review = template['source_review']
+    if (not isinstance(review, dict) or set(review) != {'status', 'checked_at', 'receipt_sha256'}
+            or review['status'] not in ('verified', 'recheck_pending', 'source_conflict')
+            or not isinstance(review['checked_at'], str)
+            or not isinstance(review['receipt_sha256'], str)
+            or not HEX64.fullmatch(review['receipt_sha256'])):
+        raise ValueError('Invalid source review receipt')
+    if datetime.fromisoformat(review['checked_at']).utcoffset() is None:
+        raise ValueError('Source review receipt requires a time zone')
+    return review['status'] == 'verified'
+
+
 def verify_catalogue(proof, bindings, guides, areas, *, layout_hash=None):
     if (len(bindings) != 36 or len(guides) != 18
             or Counter(g['province'] for g in guides) != _REQUIRED_PROVINCES
@@ -135,10 +151,12 @@ def verify_catalogue(proof, bindings, guides, areas, *, layout_hash=None):
                     or template.get('file_origin') != 'official-blank-metadata-sanitized-layout'
                     or template.get('generation_origin') != 'official-blank-metadata-sanitized-filled'):
                 raise ValueError('Guide does not distinguish the official original from its derived layout')
+            available = generation_available(template)
             if (template['id'] != binding['template_id'] or template['sha256'] != expected_sha
                     or template['source_url'] != guide['source_url']
-                    or template['official_kind'] != 'blank' or template['can_generate'] is not True
-                    or template['region_code'] != guide['region_code'] or template['download_status'] != 'downloaded'
+                    or template['official_kind'] != 'blank' or template['can_generate'] is not available
+                    or template['region_code'] != guide['region_code']
+                    or template['download_status'] != ('downloaded' if available else 'official_link_only')
                     or template['adapter'] != contract['context']['adapter']
                     or guide['source_id'] != binding['source_id'] or guide['version'] != binding['version']
                     or labels(guide) != labels(contract['context'])):

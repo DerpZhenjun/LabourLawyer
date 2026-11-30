@@ -66,11 +66,17 @@ def offline_checks(app, guides, bindings):
                 binding = matched[(guide['region_code'], kind)]
                 query = dict(source, kind=kind, template_id=template['id'])
                 response = client.get(base + '/form-contract', params=dict(query, xlsx='true'))
+                path = base + '/templates/' + quote(template['id'], safe='')
+                original = client.get(path, params=source)
+                if not template['can_generate']:
+                    blocked = client.post(base + '/generate', json=dict(
+                        query, mode='blank', data={}, contract_id=binding['contract_id']))
+                    assert response.status_code == original.status_code == blocked.status_code == 409
+                    result['blocked_templates'] = result.get('blocked_templates', 0) + 1
+                    continue
                 assert response.status_code == 200 and response.json()['contract_id'] == binding['contract_id']
                 contract = response.json()
                 result['contracts'] += 1
-                path = base + '/templates/' + quote(template['id'], safe='')
-                original = client.get(path, params=source)
                 assert original.status_code == 200 and sha256(original.content).hexdigest() == template['sha256']
                 assert (template.get('official_sha256') or template['sha256']) == binding['original_sha256']
                 if template.get('official_sha256'):
