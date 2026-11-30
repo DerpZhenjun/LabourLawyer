@@ -43,7 +43,7 @@
         <dl class="guide-facts"><div><dt><i class="fa-solid fa-building" aria-hidden="true"></i> 办理形式</dt><dd data-field="handling-form">{{ field('办理形式') }}</dd></div><div><dt>官网显示的办理时限</dt><dd>{{ field('承诺办结时限') }}</dd></div><div><dt>是否收费</dt><dd>{{ field('是否收费') }}</dd></div><div><dt>到现场次数</dt><dd>{{ visitCountLabel(guide) }}</dd></div></dl>
         <p class="region-small">这里的时限是官网事项办理信息，不表示争议案件将在这个时间内裁决。</p>
         <div v-for="warning in guide.warnings" :key="warning" class="region-notice" role="note"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>{{ plainWarning(warning) }}</p></div>
-        <div class="guide-source"><template v-if="roleSourceLinks.length"><a v-for="entry in roleSourceLinks" :key="entry.role" :href="entry.href" target="_blank" rel="noopener noreferrer">{{ entry.role }}官网指南 ↗</a></template><a v-else :href="guide.source_url" target="_blank" rel="noopener noreferrer">核对官方原文 ↗</a><span>核验：{{ date(guide.verified_at) }} · 官网版本 {{ guide.official_version || '未提供' }}</span></div>
+        <div class="guide-source"><template v-if="roleSourceLinks.length"><a v-for="entry in roleSourceLinks" :key="entry.role" :href="entry.href" target="_blank" rel="noopener noreferrer">{{ entry.role }}官网指南 ↗</a></template><a v-else :href="guide.source_url" target="_blank" rel="noopener noreferrer">核对官方原文 ↗</a><span>{{ pilotBuild && !generatable ? '历史核验' : '核验' }}：{{ date(guide.verified_at) }} · 官网版本 {{ guide.official_version || '未提供' }}</span></div>
       </section>
       <nav class="guide-jumps" aria-label="指南内容"><a href="#regional-submit">怎样提交</a><a href="#regional-materials">准备材料</a><a href="#regional-documents">文书与下载</a><a href="#regional-original">完整原文</a></nav>
       <section class="region-panel" id="regional-submit">
@@ -76,7 +76,7 @@
               <p>适用地区编码：{{ t.region_code }}</p>
               <p v-if="t.sha256 || !t.official_sha256" class="file-hash">SHA256：{{ t.sha256 || '未下载，待核验' }}</p>
               <p v-if="t.official_sha256" class="file-hash">官方原件 SHA256：{{ t.official_sha256 }}</p>
-              <a :href="t.source_url" target="_blank" rel="noopener noreferrer">{{ t.official_attachment_entry==='material_tab'?'前往官网申报材料下载':t.file_origin==='official-blank-converted-layout'?('下载官网 '+(t.original_format==='WPS'?'WPS':'DOC')+' 原件'):t.file_origin==='official-blank-metadata-sanitized-layout'?'下载官网 DOCX 原件':'官方材料栏目' }} ↗</a>
+              <a :href="t.source_url" target="_blank" rel="noopener noreferrer">{{ pilotBuild && !t.can_generate ? '核对当地官方材料' : t.official_attachment_entry==='material_tab'?'前往官网申报材料下载':t.file_origin==='official-blank-converted-layout'?('下载官网 '+(t.original_format==='WPS'?'WPS':'DOC')+' 原件'):t.file_origin==='official-blank-metadata-sanitized-layout'?'下载官网 DOCX 原件':'官方材料栏目' }} ↗</a>
             </details>
           </div>
           <a v-if="t.download_status==='downloaded'" class="ll-button secondary" :href="originalTemplateLink(t.id)">{{ t.file_origin==='official-handwritten-blank-layout'?'下载手写空表':t.file_origin==='official-blank-converted-layout'?'下载空白转换版':t.file_origin==='official-blank-metadata-sanitized-layout'?'下载空白填写版':'下载原文件' }}</a>
@@ -85,8 +85,8 @@
         </div>
         <div v-if="generatable" class="reference-fill"><h3>按{{ guide.district }}{{ blankGeneration?'官方空白表格':'参考样表' }}辅助填写</h3><p>{{ blankGeneration?'当前填写使用本地区官网提供、已核对的空白表格。':referenceMarking?'填写时保留原件的参考标记。':'官网将申请书附件列为示例样表。' }}页面上方可以直接填写；默认内容为本平台虚构示例，请替换为真实信息。签名位置留空，不自动提交申请。</p><div class="region-actions"><RouterLink v-if="hasGenerationKind(guide,'application')" :to="documentLink('application')" class="ll-button">填写申请书</RouterLink><RouterLink v-if="hasGenerationKind(guide,'evidence')" :to="documentLink('evidence')" class="ll-button secondary">填写证据清单</RouterLink></div></div>
         <p v-else-if="!guide.templates.some(t=>t.file_origin==='official-handwritten-blank-layout')" class="region-notice">
-          本地区附件尚未通过自动填写核验。
-          <template v-if="guide.templates.some(t=>t.download_status==='downloaded')">可下载上方已核实的原文件参考。</template>
+          <template v-if="pilotBuild">下方原文是既往核验记录。请先打开当地官方指南确认现行材料。</template>
+          <template v-else-if="guide.templates.some(t=>t.download_status==='downloaded')">可下载上方已核实的原文件参考。</template>
           <template v-else-if="hasVerifiedOfficialBlankLink(guide)">已核验的空表可从上方官网入口下载。</template>
           <template v-else>尚未核实可下载文件，请打开官方原文查询或向办理机构确认。</template>
           不会套用其他地区的文书。

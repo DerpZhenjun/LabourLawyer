@@ -129,6 +129,9 @@ def verify_catalogue(proof, bindings, guides, areas, *, layout_hash=None):
             or Counter(g['province'] for g in guides) != _REQUIRED_PROVINCES
             or len({labels(guide) for guide in guides}) != 18):
         raise ValueError('Unexpected locality cohort')
+    review_coverage = {'source_review' in template for guide in guides for template in guide['templates']}
+    if len(review_coverage) > 1:
+        raise ValueError('Source review must cover every template in a refreshed catalogue')
     scope_map = {(binding['region_code'], binding['kind']): binding for binding in bindings}
     codes = {g['region_code'] for g in guides}
     if {code for code, _ in scope_map} != codes:

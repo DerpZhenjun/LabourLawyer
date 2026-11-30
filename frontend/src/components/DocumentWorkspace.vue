@@ -13,7 +13,8 @@
       <h3>当地文书尚未通过填写核验</h3>
       <p>
         不会用其他区县的模板代替。
-        <template v-if="guide.templates.some(t=>t.download_status==='downloaded')">你可以先下载已核实的当地原文件参考填写。</template>
+        <template v-if="pilotBuild">所选文书正在重新核验。请从当地官方指南确认当前可用表格。</template>
+        <template v-else-if="guide.templates.some(t=>t.download_status==='downloaded')">你可以先下载已核实的当地原文件参考填写。</template>
         <template v-else-if="hasVerifiedOfficialBlankLink(guide)">已核验的空表可从下方官网入口下载。</template>
         <template v-else>尚未核实可下载文件，请先查看官网材料栏目或向办理机构确认。</template>
         办理指南仍在下方。
