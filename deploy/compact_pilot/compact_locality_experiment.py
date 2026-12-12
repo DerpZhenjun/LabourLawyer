@@ -7,10 +7,12 @@ from compact_http_experiment import create_test_app
 import json
 
 
-SCOPE_MESSAGE = '仅提供本次试点已核对的 18 个地区。目录行本身不表示当地文书已获核验。'
+SCOPE_MESSAGE = '目录列出 18 个试点地区。可办理的文书以本地区显示的验收状态为准。'
 
 
 def create_locality_app(proof, bindings, guides, areas, *, layout_hash=None):
+    scope_message = ('江苏、福建共 12 个地区开放 24 项文书。浙江六地列出官方入口，文书待核验。'
+                     if len(bindings) == 24 else SCOPE_MESSAGE)
     unavailable = {
         (guide['region_code'], template['id'])
         for guide in guides for template in guide['templates']
@@ -35,7 +37,7 @@ def create_locality_app(proof, bindings, guides, areas, *, layout_hash=None):
         return {
             'province': province, 'city': city, 'district': district, 'source_id': None,
             'templates': [], 'materials': [], 'fields': {}, 'sections': {}, 'channel': {},
-            'verification_status': 'unverified', 'message': SCOPE_MESSAGE,
+            'verification_status': 'unverified', 'message': scope_message,
         }
 
     @app.get(prefix + '/areas')
@@ -52,7 +54,7 @@ def create_locality_app(proof, bindings, guides, areas, *, layout_hash=None):
                 'source_id': matched['source_id'] if matched else None,
                 'verification_status': matched['verification_status'] if matched else 'unverified',
             })
-        return {'items': items, 'scope': SCOPE_MESSAGE, 'directory_is_not_guide_coverage': True}
+        return {'items': items, 'scope': scope_message, 'directory_is_not_guide_coverage': True}
 
     @app.get(prefix + '/inventory')
     def inventory():
@@ -60,7 +62,7 @@ def create_locality_app(proof, bindings, guides, areas, *, layout_hash=None):
         return {
             'items': [{**{field: guide[field] for field in fields}, 'can_generate': can_generate[labels(guide)]}
                       for guide in guides],
-            'coverage': [], 'scope': SCOPE_MESSAGE,
+            'coverage': [], 'scope': scope_message,
         }
 
     @app.get(prefix + '/versions')

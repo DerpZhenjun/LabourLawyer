@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from compact_catalogue_experiment import PUBLIC_JF_CODES
 from compact_renderer_experiment import render
 
 Kind = Literal['application', 'evidence']
@@ -52,7 +53,12 @@ def create_test_app(proof, bindings, *, layout_hash=None, unavailable=frozenset(
         if key in registry or context.get('case_scope') is not None:
             raise ValueError('Ambiguous or unsupported pilot contract')
         registry[key] = binding.copy()
-    if len(registry) != 36:
+    if len(registry) == 24:
+        expected = {(province, code, kind) for province, codes in PUBLIC_JF_CODES.items()
+                    for code in codes for kind in ('application', 'evidence')}
+        if {(key[0], binding['region_code'], binding['kind']) for key, binding in registry.items()} != expected:
+            raise ValueError('Public forms differ from approved localities')
+    elif len(registry) != 36:
         raise ValueError('Incomplete locked cohort')
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
