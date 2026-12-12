@@ -20,7 +20,7 @@
 
   <div v-else class="public-site">
     <PublicHeader v-if="!pilotBuild" />
-    <header v-else class="public-footer"><a href="/pilot-scope.html">返回三省试点地区清单</a></header>
+    <header v-else class="public-footer"><a href="/pilot-scope.html">返回试点地区清单</a></header>
     <RouterView :key="route.path+':'+(publicEditorRoute?publicEditorIdentity:'public')" />
     <footer class="public-footer">
       <div><div class="footer-brand"><BrandMark :size="32" /><div><strong>LabourLawyer</strong><small>劳动仲裁文书助手</small></div></div><p>帮助普通劳动者了解办理流程、准备申请文书和整理证据。</p></div>

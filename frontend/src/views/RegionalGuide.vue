@@ -29,12 +29,18 @@
       <p>{{ region.case_scope ? '已选择集体案。下方表格仅适用本区集体案。' : '普通案件的本区空白表格待核验。办理集体案可选择下方入口。' }}</p>
       <button type="button" class="ll-button secondary" @click="toggleCaseScope">{{ region.case_scope ? '返回普通案件' : '选择集体案' }}</button>
     </section>
-    <DocumentWorkspace :region="region" :province="province" :guide="guide" :loading="loading" :error="error" />
+    <DocumentWorkspace v-if="!pilotBuild || generatable" :region="region" :province="province" :guide="guide" :loading="loading" :error="error" />
     <p v-if="loading" class="region-panel" role="status">正在读取这个地区的指南…</p>
     <div v-else-if="error" class="region-notice danger" role="alert"><p>{{ error }}</p><button class="ll-button secondary" @click="reload">重新读取</button></div>
     <section v-else-if="!guide?.source_id" class="region-panel empty-guide" data-guide-state="unverified">
       <i class="fa-regular fa-compass" aria-hidden="true"></i><h2>{{ region.city && region.district ? '该地区办事指南尚未核验' : '请选择城市和区县' }}</h2><p>{{ pilotBuild ? '试点按所选地区显示办事指南和材料要求。' : '不会用其他地区的材料和办理要求代替。你仍可以打开官网查询，或查看已有文书的具体适用范围。' }}</p>
       <div class="region-actions"><a v-if="!region.city && !region.district && province?.officialUrl" :href="province.officialUrl" target="_blank" rel="noopener noreferrer" class="ll-button secondary">打开已收录的官方来源 ↗</a><RouterLink v-if="!pilotBuild" :to="`/province/${region.province}/templates`" class="ll-button secondary">已有文书及适用范围</RouterLink></div>
+    </section>
+    <section v-else-if="pilotBuild && !generatable" class="region-panel" :data-region-code="guide.region_code" data-guide-state="pending">
+      <h2>{{ guide.district }}文书待核验</h2>
+      <p>现行材料要求、仲裁申请书和证据清单空表仍待核验。</p>
+      <p role="status">关键来源待确认，暂停生成。</p>
+      <a :href="guide.source_url" target="_blank" rel="noopener noreferrer">核对官方原文 ↗</a>
     </section>
     <div v-else :data-source-id="guide.source_id" :data-region-code="guide.region_code" class="verified-guide">
       <section class="region-panel guide-overview" id="regional-overview">
